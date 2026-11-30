@@ -94,7 +94,7 @@ function VacanciesAdmin() {
       id: v.id,
       slug: v.slug,
       title_en: v.title_en,
-      title_ar: v.title_ar,
+      title_ar: v.title_ar ?? "",
       department_en: v.department_en ?? "",
       department_ar: v.department_ar ?? "",
       level_en: v.level_en ?? "",
@@ -113,7 +113,7 @@ function VacanciesAdmin() {
       skills_ar: (v.skills_ar ?? []).join("\n"),
       closing_date: v.closing_date ?? "",
       published: v.published,
-      sort_order: v.sort_order,
+      sort_order: v.sort_order ?? 1,
     });
     setSaveError(null);
     setOpen(true);
