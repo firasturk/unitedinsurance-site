@@ -79,10 +79,13 @@ function VacanciesAdmin() {
   const { data = [], isLoading } = useQuery({ queryKey: ["admin-vacancies"], queryFn: () => list() });
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [form, setForm] = useState<Form>(empty);
 
   function openNew() {
     setForm({ ...empty, sort_order: data.length + 1 });
+    setSaveError(null);
     setOpen(true);
   }
 
@@ -112,6 +115,7 @@ function VacanciesAdmin() {
       published: v.published,
       sort_order: v.sort_order,
     });
+    setSaveError(null);
     setOpen(true);
   }
 
@@ -134,12 +138,15 @@ function VacanciesAdmin() {
 
   async function handleSave() {
     const title_en = form.title_en.trim();
+    setSaveError(null);
     if (!title_en) {
+      setSaveError("Title (EN) is required.");
       toast.error("Title (EN) is required.");
       return;
     }
     const slug = (form.slug.trim() || slugFromTitle(title_en) || `vacancy-${Date.now()}`).toLowerCase();
     if (!/^[a-z0-9-]+$/.test(slug)) {
+      setSaveError("The slug (URL) may only contain lowercase letters, numbers and hyphens.");
       toast.error("The slug (URL) may only contain lowercase letters, numbers and hyphens.");
       return;
     }
@@ -163,14 +170,22 @@ function VacanciesAdmin() {
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-vacancies"] });
     } catch (err: any) {
-      toast.error(readableError(err), { duration: 9000 });
+      const m = readableError(err);
+      setSaveError(m);
+      toast.error(m, { duration: 9000 });
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this vacancy?")) return;
+    if (confirmId !== id) {
+      setConfirmId(id);
+      toast("Press Delete again to confirm.");
+      setTimeout(() => setConfirmId((c) => (c === id ? null : c)), 4000);
+      return;
+    }
+    setConfirmId(null);
     await del({ data: { id } });
     qc.invalidateQueries({ queryKey: ["admin-vacancies"] });
     toast.success("Deleted");
@@ -216,7 +231,7 @@ function VacanciesAdmin() {
             </div>
             <Button variant="outline" size="sm" onClick={() => openEdit(v)}><Pencil className="h-4 w-4" /></Button>
             <Button variant="ghost" size="sm" className="text-destructive" onClick={() => handleDelete(v.id)}>
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" />{confirmId === v.id && <span className="ms-1 text-xs">Confirm</span>}
             </Button>
           </div>
         ))}
@@ -261,6 +276,7 @@ function VacanciesAdmin() {
               <Label>Published</Label>
             </div>
           </div>
+          {saveError && <div className="rounded-lg border border-red-200 bg-red-50 text-red-800 text-sm p-3">{saveError}</div>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
             <Button onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>

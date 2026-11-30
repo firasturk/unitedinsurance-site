@@ -15,6 +15,7 @@ import { LangProvider } from "../lib/i18n";
 import { langFromPathname, type Lang } from "../lib/locale";
 import { pageHead, organizationJsonLd, SITE_NAME } from "../lib/seo";
 import { SiteLayout } from "../components/site/Layout";
+import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
   const { lang } = Route.useRouteContext();
@@ -132,6 +133,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <Toaster position="top-center" richColors closeButton />
         <Scripts />
       </body>
     </html>
