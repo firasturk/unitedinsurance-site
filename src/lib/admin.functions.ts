@@ -368,7 +368,15 @@ export const upsertVacancy = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertRole(context.supabase, context.userId, ["hr"]);
     const { id, ...rest } = data;
-    const payload = { ...rest, closing_date: rest.closing_date || null };
+    // Two vacancies with the same title would get the same URL — give the new one a free
+    // slug ("officer", "officer-2", "officer-3"…) instead of failing the save.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const base = rest.slug.replace(/-\d+$/, "") || rest.slug;
+    const { data: taken } = await supabaseAdmin.from("job_vacancies").select("id,slug").like("slug", `${base}%`);
+    const used = new Set((taken ?? []).filter((r: any) => r.id !== id).map((r: any) => r.slug));
+    let slug = rest.slug;
+    for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
+    const payload = { ...rest, slug, closing_date: rest.closing_date || null };
     const op = id
       ? context.supabase.from("job_vacancies").update(payload).eq("id", id).select().single()
       : context.supabase.from("job_vacancies").insert(payload).select().single();
